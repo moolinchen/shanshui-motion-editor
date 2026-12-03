@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shanshui Motion Editor · 山水动态场景编辑器</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181B'/%3E%3Cpath d='M6 22l6-9 4.5 6 3.5-4.5L26 22' fill='none' stroke='%23FFF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles/editor.css?v=20261203c" />
+</head>
+<body>
+  <div class="workbench" id="workbench">
+
+    <!-- Central WebGL Stage (75%+ viewport, 100% unobstructed) -->
+    <main class="stage-viewport" id="stageViewport">
+      <div class="artwork-frame" id="artworkFrame">
+        <canvas id="glCanvas"></canvas>
+        <canvas id="overlayCanvas"></canvas>
+      </div>
+    </main>
+
+    <!-- Left Panel Expand Button (when collapsed) -->
+    <button class="left-expand-btn" id="leftExpandBtn" title="展开左侧面板">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+    </button>
+
+    <!-- 1. Left Floating Panel: Outliner (Layers) | Assets -->
+    <aside class="floating-panel left-panel" id="leftPanel">
+      <div class="panel-brand-row">
+        <div class="brand-mark" title="山水动态场景编辑器">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 17l5.5-8 4 5.5 3-4L21 17"/>
+            <path d="M2 20h20"/>
+          </svg>
+        </div>
+        <button class="icon-btn" id="leftCollapseBtn" title="收起左侧面板">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+      </div>
+
+      <div class="project-header">
+        <div class="project-title-row">
+          <div class="project-title" id="sceneTitle">秋曮瀑亭</div>
+        </div>
+        <div class="project-sub" id="sceneMeta">1600 × 686 · 缓冲 800×343</div>
+      </div>
+
+      <div class="seg-wrap">
+        <div class="segmented" role="tablist">
+          <button class="seg-btn active" data-left-tab="layers" id="tabLayersBtn">图层</button>
+          <button class="seg-btn" data-left-tab="assets" id="tabAssetsBtn">素材</button>
+        </div>
+      </div>
+
+      <div class="panel-scroll">
+        <!-- Outliner Pane -->
+        <div class="tab-pane active" id="paneLayers">
+          <div class="outliner-group-label">全局环境</div>
+          <div class="layer-list" id="globalOutlinerList"></div>
+
+          <div class="outliner-group-label" style="margin-top:10px;">空间与动态图层</div>
+          <div class="layer-list" id="layerList"></div>
+        </div>
+
+        <!-- Assets Pane -->
+        <div class="tab-pane" id="paneAssets">
+          <div class="asset-section-label">内置示例场景</div>
+          <div class="sample-cards" id="sampleCards"></div>
+
+          <div class="asset-section-label">导入场景或工程</div>
+          <div class="upload-stack">
+            <button class="soft-action-btn" id="btnImportColor">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              <span>导入本地 2D 图片（任意画幅）</span>
+            </button>
+            <button class="soft-action-btn" id="btnImportProject">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>重载工程包（.zip / .json）</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-footer">
+        <button class="footer-chip" id="btnToggleHotspots" title="快捷键 H：切换热区叠层总览">热区总览</button>
+        <button class="footer-chip" id="btnResetScene" title="清除当前场景本地草稿并还原出厂状态">重置场景</button>
+      </div>
+    </aside>
+
+    <!-- Top-Center Floating Pill Toolbar -->
+    <header class="top-toolbar" id="topToolbar">
+      <button class="tool-btn active" data-tool="preview" id="btnToolPreview" title="预览 / 抓手 (V)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="brush" id="btnToolBrush" title="当前层画笔 (B)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18.37 2.63L14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="eraser" id="btnToolEraser" title="当前层橡皮擦 (E)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7L3 16a2 2 0 0 1 0-2.83l9.9-9.9a2 2 0 0 1 2.83 0l5.44 5.44a2 2 0 0 1 0 2.83L12.7 20"/><path d="M6.5 13.5l5 5"/></svg>
+      </button>
+
+      <div class="toolbar-sep"></div>
+
+      <select class="toolbar-select" id="viewModeSelect" title="切换视图模式">
+        <option value="composite">视图：合成</option>
+        <option value="depth">视图：深度</option>
+        <option value="hotspot">视图：热区</option>
+      </select>
+
+      <select class="toolbar-select" id="zoomSelect" title="画布缩放（滚轮缩放，空格拖拽平移）">
+        <option value="fit">适配画布</option>
+        <option value="0.5">50%</option>
+        <option value="1">100%</option>
+        <option value="1.5">150%</option>
+        <option value="2">200%</option>
+        <option value="3">300%</option>
+      </select>
+
+      <div class="toolbar-sep"></div>
+
+      <button class="tool-btn" id="btnUndo" title="撤销 (⌘Z)" disabled>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      </button>
+      <button class="tool-btn" id="btnRedo" title="重做 (⌘⇧Z)" disabled>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+
+      <button class="tool-btn" id="btnCompareOriginal" title="按住对比未动态化原图">对比原图</button>
+
+      <div class="toolbar-sep"></div>
+
+      <span class="save-badge" id="saveBadge" title="所有参数、深度图与 6 层涂抹实时保存在本机浏览器中">
+        <span class="save-dot" id="saveDot"></span>
+        <span id="saveText">已保存</span>
+      </span>
+
+      <button class="export-pill-btn" id="btnOpenExport">
+        <span>导出</span>
+      </button>
+    </header>
+
+    <!-- 3. Bottom-Center Slim Floating Time Scrubber (Pure Timeline) -->
+    <section class="bottom-bar" id="bottomBar">
+      <button class="tod-toggle-chip" id="btnTodEnable" title="开关昼夜深度重打光">昼夜重打光</button>
+      <div class="tod-slider-wrap">
+        <div class="tod-labels">
+          <span>清昼</span>
+          <span class="current-tod-label" id="todStatusLabel">原画色彩</span>
+          <span>月夜</span>
+        </div>
+        <input type="range" class="tod-range" id="todRange" min="0" max="100" value="50" />
+      </div>
+      <button class="icon-btn" id="btnTodAuto" title="自动昼夜流转">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </button>
+      <div class="toolbar-sep"></div>
+      <button class="timeline-pause-btn" id="btnPauseToggle" title="暂停 / 继续全局动态">暂停</button>
+    </section>
+
+    <!-- 2 & 4. Right Floating Panel: Global Orthogonal Presets (4) + Contextual Inspector (2) -->
+    <aside class="floating-panel right-panel" id="rightPanel">
+      <!-- 4. Pinned Orthogonal Presets Header -->
+      <div class="presets-pinned">
+        <div class="presets-head">
+          <span class="section-title">氛围预设</span>
+          <button class="mini-save-btn" id="btnSaveCustomPreset" title="将当前全部参数保存为自定义方案">+ 保存当前</button>
+        </div>
+        <div class="preset-grid" id="presetGrid"></div>
+        <div class="custom-presets-bar" id="customPresetsBar"></div>
+      </div>
+
+      <div class="inspector-divider"></div>
+
+      <!-- Scrollable Contextual Area (2) -->
+      <div class="panel-scroll inspector-scroll">
+
+        <!-- Option A: Docked Brush / Eraser Settings (shown only when B or E is active, 0% canvas occlusion) -->
+        <div class="docked-brush-card" id="dockedBrushCard">
+          <div class="docked-brush-head">
+            <div class="popover-title-group">
+              <span class="popover-dot" id="brushLayerDot"></span>
+              <span class="popover-title" id="brushCardTitle">画笔 · 瀑布流向</span>
+            </div>
+            <button class="icon-btn" id="btnExitBrush" title="退出绘制 (V)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <!-- Eraser Safety Scope -->
+          <div id="eraserScopeBlock" class="brush-sub-block" style="display:none;">
+            <div class="erase-scope-banner" id="eraseScopeBanner">
+              仅擦除：<strong>当前图层（瀑布流向）</strong>
+            </div>
+            <div class="segmented" role="group">
+              <button class="seg-btn active" data-erase-scope="current" id="btnEraseCurrent">仅当前层</button>
+              <button class="seg-btn" data-erase-scope="all" id="btnEraseAll">全部未锁定</button>
+            </div>
+          </div>
+
+          <!-- Depth Brush Submode -->
+          <div id="depthSubmodeBlock" class="brush-sub-block" style="display:none;">
+            <div class="segmented cols-3" role="group">
+              <button class="seg-btn active" data-depth-sub="near">拉近</button>
+              <button class="seg-btn" data-depth-sub="far">推远</button>
+              <button class="seg-btn" data-depth-sub="smooth">抹平</button>
+            </div>
+          </div>
+
+          <div class="param-row compact">
+            <div class="param-head"><span class="param-name">笔刷大小</span><span class="param-val" id="brushSizeVal">42 px</span></div>
+            <input type="range" class="clean-range" id="brushSizeRange" min="8" max="160" value="42" />
+          </div>
+          <div class="brush-dual-row">
+            <div class="param-row compact">
+              <div class="param-head"><span class="param-name">强度</span><span class="param-val" id="brushStrengthVal">60%</span></div>
+              <input type="range" class="clean-range" id="brushStrengthRange" min="10" max="100" value="60" />
+            </div>
+            <div class="param-row compact">
+              <div class="param-head"><span class="param-name">硬度</span><span class="param-val" id="brushHardnessVal">45%</span></div>
+              <input type="range" class="clean-range" id="brushHardnessRange" min="0" max="100" value="45" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Contextual Header reflecting Selection in 1 -->
+        <div class="ctx-header">
+          <div class="ctx-title-wrap">
+            <span class="ctx-dot" id="ctxDot"></span>
+            <span class="ctx-title" id="ctxTitle">深度空间</span>
+            <span class="ctx-badge" id="ctxBadge">空间层</span>
+          </div>
+          <div class="ctx-actions">
+            <button class="ctx-mini-btn" id="btnClearActiveLayer" title="清空当前选中图层的涂抹（深度层恢复原始深度）">清空层</button>
+            <button class="ctx-mini-btn" id="btnResetLayerParams" title="仅将当前项的参数还原为默认">↺ 重置</button>
+          </div>
+        </div>
+
+        <!-- Contextual Pane: Global Atmosphere (天光气象) -->
+        <div class="ctx-pane" data-ctx="atmosphere">
+          <div class="ctx-sub-label">月轮与天光</div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">月亮水平位置</span><span class="param-val" id="valMoonX">76%</span></div>
+            <input type="range" class="clean-range" id="rngMoonX" min="10" max="90" value="76" />
+          </div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">月亮高度</span><span class="param-val" id="valMoonY">16%</span></div>
+            <input type="range" class="clean-range" id="rngMoonY" min="6" max="42" value="16" />
+          </div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">月亮大小</span><span class="param-val" id="valMoonSize">100%</span></div>
+            <input type="range" class="clean-range" id="rngMoonSize" min="50" max="180" value="100" />
+          </div>
+
+          <div class="ctx-sub-label">统一风向（同步雨丝、云雾与树风）</div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">风向与斜度</span><span class="param-val" id="valWindDir">向右 +50%</span></div>
+            <input type="range" class="clean-range" id="rngWindDir" min="-100" max="100" value="50" />
+            <div class="wind-dir-chips">
+              <button class="wind-dir-btn" data-wind-dir="-65">← 向左</button>
+              <button class="wind-dir-btn" data-wind-dir="0">↓ 垂直</button>
+              <button class="wind-dir-btn" data-wind-dir="65">向右 →</button>
+            </div>
+          </div>
+
+          <div class="ctx-sub-label">雨丝与镜面水滴</div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">错落斜雨密度</span><span class="param-val" id="valRainPct">0%</span></div>
+            <input type="range" class="clean-range" id="rngRainPct" min="0" max="150" value="0" />
+          </div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">屏幕水滴折射</span><span class="param-val" id="valDropPct">0%</span></div>
+            <input type="range" class="clean-range" id="rngDropPct" min="0" max="140" value="0" />
+          </div>
+          <div class="ctx-note">风向统一控制斜雨倾角、山岚飘向与树叶风浪；每条雨丝具备独立的随机粗细、斜度与长度。</div>
+        </div>
+
+        <!-- Contextual Pane: Depth Space (深度空间 — AI Depth + Upload + Camera 3D) -->
+        <div class="ctx-pane active" data-ctx="depth">
+          <div class="depth-engine-card">
+            <div class="depth-engine-top">
+              <div class="engine-pill" id="engineStatusPill">
+                <span class="engine-dot" id="engineStatusDot"></span>
+                <span id="engineStatusText">内置深度图</span>
+              </div>
+              <button class="primary-action-btn" id="btnGenerateDepth" title="纯浏览器离线运行 Depth Anything V2 Small 生成 3D 深度图">
+                <span>生成 3D 深度</span>
+              </button>
+            </div>
+            <div class="depth-progress-box" id="depthProgressBox">
+              <div class="depth-progress-text" id="depthProgressText">准备初始化 Depth Anything V2 Small…</div>
+              <div class="progress-track"><div class="progress-fill" id="depthProgressFill"></div></div>
+              <div class="depth-fallback-row" id="depthFallbackRow" style="display:none;">
+                <button class="mini-btn" id="btnDepthRetry">重试生成</button>
+                <button class="mini-btn" id="btnDepthFallbackUpload">手动上传外部深度图</button>
+              </div>
+            </div>
+            <div class="depth-quick-row">
+              <button class="soft-mini-btn" id="btnUploadDepth">上传外部深度图</button>
+              <button class="soft-mini-btn" id="btnQuickDepthView">深度视图预览</button>
+            </div>
+          </div>
+
+          <div class="ctx-sub-label">空间与运镜</div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">深度立体强度</span><span class="param-val" id="valDepthStrength">72%</span></div>
+            <input type="range" class="clean-range" id="rngDepthStrength" min="0" max="140" value="72" />
+          </div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">3D 摆角幅度</span><span class="param-val" id="valOrbitDeg">5.0°</span></div>
+            <input type="range" class="clean-range" id="rngOrbitDeg" min="0" max="120" value="50" />
+          </div>
+          <div class="switch-row">
+            <span class="switch-label">轻呼吸运镜</span>
+            <button class="toggle-switch on" id="swBreathing" role="switch" aria-checked="true"></button>
+          </div>
+          <div class="ctx-note">按 B 启用深度微调画笔（拉近 / 推远 / 抹平），按 E 擦除可局部平滑恢复原始深度。</div>
+        </div>
+
+        <!-- Contextual Pane: Waterfall (瀑布流向) -->
+        <div class="ctx-pane" data-ctx="waterfall">
+          <div class="ctx-sub-label">瀑布水流动态</div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">瀑布流速</span><span class="param-val" id="valWaterSpeed">68%</span></div>
+            <input type="range" class="clean-range" id="rngWaterSpeed" min="0" max="200" value="68" />
+          </div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">瀑布流幅</span><span class="param-val" id="valFlowAmp">20 px</span></div>
+            <input type="range" class="clean-range" id="rngFlowAmp" min="0" max="48" value="20" />
+          </div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">水花丝光</span><span class="param-val" id="valWfShimmer">48%</span></div>
+            <input type="range" class="clean-range" id="rngWfShimmer" min="0" max="120" value="48" />
+          </div>
+          <div class="ctx-note">按 B 沿水流方向拖动涂抹写入矢量方向；橡皮擦仅擦除瀑布流向层，不会误伤湖面波纹。</div>
+        </div>
+
+        <!-- Contextual Pane: Lake (湖面波纹) -->
+        <div class="ctx-pane" data-ctx="lake">
+          <div class="ctx-sub-label">静水湖面动态</div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">湖面微波幅度</span><span class="param-val" id="valRipplePct">70%</span></div>
+            <input type="range" class="clean-range" id="rngRipplePct" min="0" max="180" value="70" />
+          </div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">水光闪烁强度</span><span class="param-val" id="valShimmerAmp">48%</span></div>
+            <input type="range" class="clean-range" id="rngShimmerAmp" min="0" max="120" value="48" />
+          </div>
+          <div class="ctx-note">涂抹静水湖面区域，仅叠柔和横波与细碎水光，与瀑布急流层独立存储。</div>
+        </div>
+
+        <!-- Contextual Pane: Foliage (树叶风场) -->
+        <div class="ctx-pane" data-ctx="foliage">
+          <div class="ctx-sub-label">植被风场动态</div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">树叶摆幅</span><span class="param-val" id="valWindAmp">3.6 px</span></div>
+            <input type="range" class="clean-range" id="rngWindAmp" min="0" max="120" value="36" />
+          </div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">树叶风速</span><span class="param-val" id="valWindSpeed">115%</span></div>
+            <input type="range" class="clean-range" id="rngWindSpeed" min="20" max="280" value="115" />
+          </div>
+          <div class="ctx-note">涂抹竹叶、松针与树冠，驱动大波长协同微摆；顶部「山风」预设会以正交倍率叠加风势。</div>
+        </div>
+
+        <!-- Contextual Pane: Mist (山岚云雾) -->
+        <div class="ctx-pane" data-ctx="mist">
+          <div class="ctx-sub-label">域扭曲飘忽山岚</div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">山岚浓淡</span><span class="param-val" id="valMistPct">90%</span></div>
+            <input type="range" class="clean-range" id="rngMistPct" min="0" max="180" value="90" />
+          </div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">雾气流速</span><span class="param-val" id="valMistSpeed">110%</span></div>
+            <input type="range" class="clean-range" id="rngMistSpeed" min="15" max="280" value="110" />
+          </div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">云雾飘动方向（同步雨风）</span><span class="param-val" id="valMistWindDir">向右 +50%</span></div>
+            <input type="range" class="clean-range" id="rngMistWindDir" min="-100" max="100" value="50" />
+          </div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">前景遮挡深度阈值</span><span class="param-val" id="valMistDepth">50%</span></div>
+            <input type="range" class="clean-range" id="rngMistDepth" min="15" max="90" value="50" />
+          </div>
+          <div class="ctx-note">高于阈值的近景山石竹林将始终保持清晰置于云岚前方，避免糊死前景。</div>
+        </div>
+
+        <!-- Contextual Pane: Light (暖灯光源) -->
+        <div class="ctx-pane" data-ctx="light">
+          <div class="ctx-sub-label">亭檐灯火与倒影</div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">暖灯呼吸强度</span><span class="param-val" id="valLightAmp">85%</span></div>
+            <input type="range" class="clean-range" id="rngLightAmp" min="0" max="180" value="85" />
+          </div>
+          <div class="param-row">
+            <div class="param-head"><span class="param-name">暖灯呼吸频率</span><span class="param-val" id="valLightSpeed">90%</span></div>
+            <input type="range" class="clean-range" id="rngLightSpeed" min="20" max="220" value="90" />
+          </div>
+          <div class="ctx-note">涂抹亭檐灯笼或窗棂暖色区域；开启昼夜重打光后，月夜下会自动增亮并同步湖面暖倒影。</div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- Export Assets Modal -->
+    <div class="modal-backdrop" id="exportModal">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div class="modal-title">导出标准化场景资产包</div>
+          <button class="icon-btn" id="btnCloseExport">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="modal-desc">
+          所有 6 层编辑结果将合成为游戏引擎通用的 3 通道贴图与配置文件；打包导出的 <strong>.zip</strong> 可随时重新拖入本工具无损回载继续精修。
+        </div>
+        <div class="export-list">
+          <div class="export-item">
+            <div class="export-item-meta">
+              <span class="export-item-name">depth.png</span>
+              <span class="export-item-sub" id="expDepthMeta">3D 深度空间贴图（含微调结果）</span>
+            </div>
+            <button class="mini-btn" data-export-single="depth">单独下载</button>
+          </div>
+          <div class="export-item">
+            <div class="export-item-meta">
+              <span class="export-item-name">flow.png</span>
+              <span class="export-item-sub" id="expFlowMeta">R/G 瀑布与缓流方向 + B 水体遮罩</span>
+            </div>
+            <button class="mini-btn" data-export-single="flow">单独下载</button>
+          </div>
+          <div class="export-item">
+            <div class="export-item-meta">
+              <span class="export-item-name">env.png</span>
+              <span class="export-item-sub" id="expEnvMeta">R 树叶风场 + G 山岚云雾 + B 暖灯光源</span>
+            </div>
+            <button class="mini-btn" data-export-single="env">单独下载</button>
+          </div>
+          <div class="export-item">
+            <div class="export-item-meta">
+              <span class="export-item-name">scene_config.json</span>
+              <span class="export-item-sub">完整光影/动态/时辰参数、自定义方案与图层状态</span>
+            </div>
+            <button class="mini-btn" data-export-single="config">单独下载</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="secondary-btn" id="btnCancelExport">关闭</button>
+          <button class="primary-action-btn" id="btnExportZip">一键打包下载 (.zip)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Save Custom Preset Modal -->
+    <div class="modal-backdrop" id="savePresetModal">
+      <div class="modal-card" style="width:min(380px, calc(100vw - 32px));">
+        <div class="modal-head">
+          <div class="modal-title">保存当前参数方案</div>
+          <button class="icon-btn" id="btnClosePresetModal">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="modal-desc">保存当前所有动态、空间、时辰与暖灯参数为本地快捷方案，后续一键切换不丢失。</div>
+        <input type="text" class="clean-text-input" id="customPresetNameInput" placeholder="例如：夜雨慢瀑、轻雾清昼…" maxlength="16" />
+        <div class="modal-actions">
+          <button class="secondary-btn" id="btnCancelPresetModal">取消</button>
+          <button class="primary-action-btn" id="btnConfirmSavePreset">保存方案</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drag & Drop Overlay -->
+    <div class="drop-overlay" id="dropOverlay">
+      <div class="drop-overlay-title">释放以导入场景图片或工程包</div>
+      <div class="drop-overlay-sub">支持任意画幅 PNG / JPG / WebP，或导出的 .zip / scene_config.json</div>
+    </div>
+
+    <!-- Floating Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Hidden File Inputs -->
+    <input type="file" class="hidden-input" id="inputColorFile" accept="image/png,image/jpeg,image/webp" />
+    <input type="file" class="hidden-input" id="inputDepthFile" accept="image/png,image/jpeg,image/webp" />
+    <input type="file" class="hidden-input" id="inputProjectFile" accept=".zip,.json,image/png,image/jpeg" multiple />
+  </div>
+
+  <script type="module" src="./src/app.js?v=20261203c"></script>
+</body>
+</html>
