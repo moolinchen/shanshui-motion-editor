@@ -1,6 +1,8 @@
 # 山水动态场景编辑器（Shanshui Motion Editor）
 
-[English](./README.md) | **简体中文**
+[English](./README.md) | **简体中文** | **[🚀 在线体验](https://moolinchen.github.io/shanshui-motion-editor/)**
+
+> **立即在线体验（浏览器打开即用，无需安装）：** https://moolinchen.github.io/shanshui-motion-editor/
 
 一款纯前端、零构建依赖、跨平台（macOS / Windows / Linux 浏览器即开即用）的 2.5D 动态场景创作工具。支持导入任意画幅的 2D 画作或插画，通过浏览器本地离线运行 **Depth Anything V2 Small**（WebGPU / WASM）一键生成 3D 深度图，配合 6 层独立笔刷与分图层擦除，实时编辑瀑布水流、湖面波纹、树叶风场、域扭曲飘忽山岚、暖灯呼吸、昼夜深度重打光与非均匀有机雨丝，并一键导出标准化游戏引擎贴图与工程包。
 

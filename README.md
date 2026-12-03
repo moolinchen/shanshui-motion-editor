@@ -1,6 +1,8 @@
 # Shanshui Motion Editor
 
-**English** | [简体中文](./README.zh-CN.md)
+**English** | [简体中文](./README.zh-CN.md) | **[🚀 Live Demo](https://moolinchen.github.io/shanshui-motion-editor/)**
+
+> **Try it online right now (no installation required):** https://moolinchen.github.io/shanshui-motion-editor/
 
 A pure-frontend, zero-build, cross-platform 2.5D living landscape scene editor. Import any 2D painting or illustration of any aspect ratio, generate a 3D depth map offline right inside your browser with **Depth Anything V2 Small** (WebGPU / WASM), paint independent water, foliage, mountain mist, and warm lantern layers, preview real-time Day / Dusk / Moonlit Night relighting and organic weather dynamics, and export standardized texture maps + JSON configs for game engines or web runtime.
 
